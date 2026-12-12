@@ -1,0 +1,627 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>異形ガラス採寸</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#edf1f5;color:#172333;
+ font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+}
+header{
+ background:#18354b;color:white;padding:20px;
+ text-align:center;font-size:21px;font-weight:bold;
+}
+header small{
+ display:block;font-size:11px;margin-top:5px;
+ font-weight:normal;opacity:.8
+}
+main{max-width:650px;margin:auto;padding:12px}
+section{
+ background:white;border-radius:12px;
+ padding:16px;margin-bottom:12px;
+ border:1px solid #dce3e9;
+}
+h2{font-size:17px;margin:0 0 15px}
+.shapes{
+ display:grid;grid-template-columns:1fr 1fr;gap:10px
+}
+.shape{
+ border:2px solid #d9e1e8;background:#fff;
+ border-radius:10px;padding:10px;color:#172333;
+ font-size:15px;font-weight:bold
+}
+.shape svg{width:100%;height:85px;display:block}
+.shape.active{border-color:#1676b9;background:#eaf6ff}
+.fields{
+ display:grid;grid-template-columns:1fr 1fr;gap:12px
+}
+label{display:block;font-size:13px;font-weight:bold}
+input,select{
+ width:100%;padding:12px 8px;margin-top:6px;
+ font-size:17px;border:1px solid #becbd5;
+ border-radius:7px;background:white;color:#172333
+}
+button{cursor:pointer}
+.primary{
+ width:100%;padding:16px;border:0;
+ border-radius:9px;background:#176ca4;
+ color:white;font-size:19px;font-weight:bold;
+}
+.secondary{
+ width:100%;padding:13px;border:1px solid #bccbd5;
+ background:white;border-radius:8px;margin-top:10px;
+ font-size:15px;color:#172333
+}
+.diagram{
+ background:#f8fafc;border:1px solid #e1e7ec;
+ border-radius:9px;margin:10px 0;overflow:hidden
+}
+.diagram svg{width:100%;display:block}
+.edge{
+ border-bottom:1px solid #e0e5e9;
+ padding:12px 0;
+}
+.edge:last-child{border-bottom:0}
+.edge-title{font-weight:bold;margin-bottom:8px}
+.note{font-size:12px;color:#687786;line-height:1.7}
+table{width:100%;border-collapse:collapse}
+th,td{
+ padding:11px 5px;border-bottom:1px solid #e1e7ec;
+ text-align:center;font-size:14px
+}
+th{background:#edf3f7}
+.big{font-size:23px;font-weight:bold;color:#176ca4}
+.error{color:#c62828;font-weight:bold;padding:10px 0}
+.legend{font-size:12px;text-align:center;line-height:2}
+.blue{color:#1676b9}.green{color:#21845b}
+.orange{color:#ca7019}
+[hidden]{display:none!important}
+footer{text-align:center;color:#8492a0;font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+異形ガラス採寸
+<small>GLASS SHAPE ／ 原寸計算 Ver.1.0</small>
+</header>
+
+<main>
+
+<section>
+<h2>① 枠の形状を選択</h2>
+<div class="shapes" id="shapes"></div>
+</section>
+
+<div id="work" hidden>
+
+<section>
+<h2>② 枠内寸を採寸</h2>
+<div class="diagram" id="guide"></div>
+<div class="fields" id="dimensions"></div>
+<div class="note">
+単位：mm<br>
+青色の線は採寸箇所です。<br>
+寸法入力に合わせて図形と角度が変化します。
+</div>
+</section>
+
+<section>
+<h2>③ 枠・押縁の設定</h2>
+
+<div class="fields">
+<label>枠の飲み込み
+<input id="bite" type="number" inputmode="decimal" value="15" min="0">
+</label>
+<label>枠幅
+<input id="frame" type="number" inputmode="decimal" value="40" min="0">
+</label>
+<label>基本クリアランス
+<input id="clearance" type="number" inputmode="decimal" value="3" min="0">
+</label>
+<label>押縁高さ
+<input id="bead" type="number" inputmode="decimal" value="15" min="0">
+</label>
+</div>
+
+<p class="note">
+各辺の押縁の有無とクリアランスを設定してください。
+</p>
+
+<div id="edges"></div>
+
+<button class="secondary" onclick="applyDefaults()">
+基本設定を全辺に反映
+</button>
+
+</section>
+
+<section>
+<h2>④ ガラス原寸計算</h2>
+<button class="primary" onclick="calculate(true)">
+原寸を計算する
+</button>
+<div id="error" class="error"></div>
+</section>
+
+<div id="result" hidden>
+<section>
+<h2>⑤ 計算結果・正面図</h2>
+<div class="diagram" id="resultDiagram"></div>
+<div class="legend">
+<span class="blue">■ 枠内寸</span>　
+<span class="green">■ ガラス原寸</span>　
+<span class="orange">■ 押縁</span>
+</div>
+<div id="overall"></div>
+</section>
+
+<section>
+<h2>各辺の原寸</h2>
+<div id="edgeResult"></div>
+</section>
+
+<section>
+<h2>頂点の角度</h2>
+<div id="angleResult"></div>
+</section>
+
+<section>
+<h2>対角・高さ</h2>
+<div id="extraResult"></div>
+</section>
+
+<section>
+<h2>ガラス重量</h2>
+<label>ガラス厚さ（mm）
+<input id="thickness" type="number" inputmode="decimal" value="5" min="0" oninput="calculate(false)">
+</label>
+<div id="weight" class="big"></div>
+<p class="note">一般的な板ガラスの比重2.5で計算</p>
+</section>
+
+<section>
+<button class="secondary" onclick="window.print()">
+計算結果を印刷
+</button>
+<button class="secondary" onclick="resetApp()">
+最初からやり直す
+</button>
+</section>
+
+</div>
+</div>
+
+<footer>異形ガラス採寸・原寸計算</footer>
+
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const names="ABCDEFGH";
+let current=null;
+
+const shapes=[
+ {id:"rect",name:"正方形・長方形",
+ icon:"20,15 100,15 100,85 20,85"},
+ {id:"right",name:"直角三角形",
+ icon:"20,85 100,85 20,10"},
+ {id:"tri",name:"三角形",
+ icon:"10,85 110,85 65,10"},
+ {id:"trap",name:"台形",
+ icon:"10,85 110,85 85,15 30,15"},
+ {id:"quad",name:"異形四角形",
+ icon:"15,80 108,90 90,10 28,25"},
+ {id:"para",name:"平行四辺形",
+ icon:"8,85 85,85 112,15 35,15"}
+];
+
+$("shapes").innerHTML=shapes.map(s=>`
+<button class="shape" id="s_${s.id}" onclick="choose('${s.id}')">
+<svg viewBox="0 0 120 100">
+<polygon points="${s.icon}" fill="#dceef8"
+stroke="#176ca4" stroke-width="2.5"/>
+</svg>${s.name}</button>`).join("");
+
+const fieldSets={
+ rect:[["w","W 幅"],["h","H 高さ"],["d","対角（確認用・任意）"]],
+ right:[["w","W 底辺"],["h","H 高さ"],["d","斜辺（確認用・任意）"]],
+ tri:[["a","A 底辺"],["b","B 右斜辺"],["c","C 左斜辺"]],
+ trap:[["w","W 下幅"],["top","上幅"],["h","H 高さ"],["shift","左上の横ずれ（右＋）"]],
+ quad:[["a","A 下辺"],["b","B 右辺"],["c","C 上辺"],["e","D 左辺"],["d","対角 1－3"]],
+ para:[["w","W 底辺"],["h","H 高さ"],["shift","上辺の横ずれ（右＋）"]]
+};
+
+const samples={
+ rect:{w:1200,h:900},
+ right:{w:1200,h:900},
+ tri:{a:1200,b:1000,c:1100},
+ trap:{w:1500,top:1000,h:900,shift:200},
+ quad:{a:1500,b:1000,c:1200,e:900,d:1650},
+ para:{w:1200,h:800,shift:250}
+};
+
+function choose(id){
+ current=id;
+ document.querySelectorAll(".shape").forEach(b=>
+ b.classList.toggle("active",b.id==="s_"+id));
+ $("work").hidden=false;
+ $("result").hidden=true;
+ $("error").textContent="";
+ $("dimensions").innerHTML=fieldSets[id].map(f=>`
+ <label>${f[1]}
+ <input id="m_${f[0]}" type="number"
+ inputmode="decimal" step="any"
+ placeholder="${f[0]==="shift"?"0":"mm"}"
+ oninput="preview()">
+ </label>`).join("");
+
+ const n=id==="tri"||id==="right"?3:4;
+ $("edges").innerHTML=Array.from({length:n},(_,i)=>`
+ <div class="edge">
+ <div class="edge-title">辺 ${names[i]}</div>
+ <div class="fields">
+ <label>押縁
+ <select id="p_${i}" onchange="updateEdge(${i})">
+ <option value="0">なし</option>
+ <option value="1">あり</option>
+ </select></label>
+ <label>かかり代（mm）
+ <input type="number" inputmode="decimal"
+ id="k_${i}" value="${$("bite").value}">
+ </label>
+ <label>クリアランス（mm）
+ <input type="number" inputmode="decimal"
+ id="cl_${i}" value="${$("clearance").value}">
+ </label>
+ </div></div>`).join("");
+ preview();
+}
+
+function updateEdge(i){
+ $("k_"+i).value=$("p_"+i).value==="1"
+ ?$("bead").value:$("bite").value;
+ $("result").hidden=true;
+}
+
+function applyDefaults(){
+ document.querySelectorAll('[id^="p_"]').forEach((el,i)=>{
+ updateEdge(i);
+ $("cl_"+i).value=$("clearance").value;
+ });
+}
+
+function point(x,y){return{x,y}}
+function sub(a,b){return point(a.x-b.x,a.y-b.y)}
+function cross(a,b){return a.x*b.y-a.y*b.x}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function area(p){
+ return p.reduce((sum,a,i)=>{
+ const b=p[(i+1)%p.length];
+ return sum+a.x*b.y-b.x*a.y;
+ },0)/2;
+}
+
+function apex(base,left,right){
+ if(base<=0||left<=0||right<=0||
+ left+right<=base||base+left<=right||base+right<=left)
+ throw Error("三角形が成立しません。採寸寸法を確認してください。");
+ const x=(left*left+base*base-right*right)/(2*base);
+ return point(x,Math.sqrt(left*left-x*x));
+}
+
+function getValues(example=false){
+ const v={};
+ fieldSets[current].forEach(f=>{
+ const el=$("m_"+f[0]);
+ if(example){v[f[0]]=samples[current][f[0]]||0;return}
+ if(el.value===""){
+ if(f[1].includes("任意")){v[f[0]]=0;return}
+ throw Error("すべての必須寸法を入力してください。");
+ }
+ v[f[0]]=Number(el.value);
+ if(f[0]!=="shift"&&v[f[0]]<=0)
+ throw Error("寸法は0より大きくしてください。");
+ });
+ return v;
+}
+
+function geometry(v){
+ switch(current){
+ case "rect":
+ return [point(0,0),point(v.w,0),point(v.w,v.h),point(0,v.h)];
+ case "right":
+ return [point(0,0),point(v.w,0),point(0,v.h)];
+ case "tri":
+ return [point(0,0),point(v.a,0),apex(v.a,v.c,v.b)];
+ case "trap":
+ return [point(0,0),point(v.w,0),
+ point(v.shift+v.top,v.h),point(v.shift,v.h)];
+ case "para":
+ return [point(0,0),point(v.w,0),
+ point(v.w+v.shift,v.h),point(v.shift,v.h)];
+ case "quad":{
+ const p3=apex(v.a,v.d,v.b);
+ const t=apex(v.d,v.e,v.c);
+ const ux=p3.x/v.d,uy=p3.y/v.d;
+ const p4=point(t.x*ux-t.y*uy,t.x*uy+t.y*ux);
+ return [point(0,0),point(v.a,0),p3,p4];
+ }
+ }
+}
+
+function convex(p){
+ if(area(p)<=0)return false;
+ return p.every((a,i)=>{
+ const b=p[(i+1)%p.length],c=p[(i+2)%p.length];
+ return cross(sub(b,a),sub(c,b))>0.000001;
+ });
+}
+
+function angles(p){
+ return p.map((a,i)=>{
+ const u=sub(p[(i+p.length-1)%p.length],a);
+ const v=sub(p[(i+1)%p.length],a);
+ const cos=(u.x*v.x+u.y*v.y)/
+ (Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y));
+ return Math.acos(Math.max(-1,Math.min(1,cos)))*180/Math.PI;
+ });
+}
+
+function intersection(a,b){
+ const d=cross(a.v,b.v);
+ if(Math.abs(d)<1e-10)throw Error("辺の交点を計算できません。");
+ const t=cross(sub(b.p,a.p),b.v)/d;
+ return point(a.p.x+t*a.v.x,a.p.y+t*a.v.y);
+}
+
+// 各辺を平行移動して原寸の頂点を求める
+// これにより辺の方向と頂点角度を維持する
+function offsetPolygon(p,offsets){
+ const lines=p.map((a,i)=>{
+ const b=p[(i+1)%p.length];
+ const v=sub(b,a);
+ const len=Math.hypot(v.x,v.y);
+ const k=offsets[i];
+ return {
+ p:point(a.x+v.y/len*k,a.y-v.x/len*k),
+ v
+ };
+ });
+ const q=lines.map((l,i)=>
+ intersection(lines[(i+lines.length-1)%lines.length],l));
+ if(!convex(q))throw Error("かかり代の設定で形状が成立しません。");
+
+ q.forEach((a,i)=>{
+ const v=sub(q[(i+1)%q.length],a);
+ const u=lines[i].v;
+ if(v.x*u.x+v.y*u.y<=0)
+ throw Error("辺が反転しています。設定を確認してください。");
+ });
+ return q;
+}
+
+function bounds(p){
+ const xs=p.map(a=>a.x),ys=p.map(a=>a.y);
+ return {
+ minX:Math.min(...xs),maxX:Math.max(...xs),
+ minY:Math.min(...ys),maxY:Math.max(...ys),
+ w:Math.max(...xs)-Math.min(...xs),
+ h:Math.max(...ys)-Math.min(...ys)
+ };
+}
+
+const fmt=n=>Number(n.toFixed(2)).toLocaleString("ja-JP");
+const deg=n=>n.toFixed(2)+"°";
+
+function draw(p,q,target,isExample=false){
+ const all=q?p.concat(q):p;
+ const b=bounds(all);
+ const scale=Math.min(250/b.w,210/b.h);
+ const sx=a=>180+(a.x-(b.minX+b.maxX)/2)*scale;
+ const sy=a=>175-(a.y-(b.minY+b.maxY)/2)*scale;
+ const points=arr=>arr.map(a=>`${sx(a)},${sy(a)}`).join(" ");
+ const center=point(
+ p.reduce((s,a)=>s+a.x,0)/p.length,
+ p.reduce((s,a)=>s+a.y,0)/p.length
+ );
+ let html=`<svg viewBox="0 0 360 360">
+ <rect width="360" height="360" fill="#f8fafc"/>`;
+
+ if(q)html+=`<polygon points="${points(q)}"
+ fill="#bcebd7" stroke="#21845b" stroke-width="2.5"/>`;
+
+ html+=`<polygon points="${points(p)}"
+ fill="${q?"none":"#e0eff8"}"
+ stroke="#1676b9" stroke-width="2"
+ ${q?'stroke-dasharray="5 3"':""}/>`;
+
+ const arr=q||p;
+ const ang=angles(arr);
+
+ arr.forEach((a,i)=>{
+ const next=arr[(i+1)%arr.length];
+ const x=(sx(a)+sx(next))/2;
+ const y=(sy(a)+sy(next))/2;
+ const dx=x-sx(center),dy=y-sy(center);
+ const l=Math.hypot(dx,dy)||1;
+
+ html+=`<text x="${x+dx/l*22}" y="${y+dy/l*22}"
+ font-size="11" font-weight="bold"
+ text-anchor="middle" fill="${q?"#176d49":"#125f96"}">
+ ${names[i]}${isExample?"":": "+fmt(distance(a,next))}
+ </text>`;
+
+ const vx=sx(center)-sx(a);
+ const vy=sy(center)-sy(a);
+ const vl=Math.hypot(vx,vy)||1;
+
+ html+=`<circle cx="${sx(a)}" cy="${sy(a)}" r="3" fill="#203b50"/>
+ <text x="${sx(a)+vx/vl*32}"
+ y="${sy(a)+vy/vl*32}" font-size="10"
+ text-anchor="middle" fill="#243d50">
+ ${i+1}${isExample?"":"："+deg(ang[i])}
+ </text>`;
+
+ if(q&&$("p_"+i).value==="1"){
+ const u=p[i],v=p[(i+1)%p.length];
+ html+=`<line x1="${sx(u)}" y1="${sy(u)}"
+ x2="${sx(v)}" y2="${sy(v)}"
+ stroke="#e49840" stroke-width="4" opacity=".8"/>`;
+ }
+ });
+
+ if(!q&&(current==="quad"||current==="rect")){
+ html+=`<line x1="${sx(p[0])}" y1="${sy(p[0])}"
+ x2="${sx(p[2])}" y2="${sy(p[2])}"
+ stroke="#8796a2" stroke-dasharray="5 4"/>
+ <text x="180" y="170" font-size="12"
+ text-anchor="middle" fill="#52697c">
+ 対角1－3${isExample?"":" "+fmt(distance(p[0],p[2]))}
+ </text>`;
+ }
+
+ if(p.length===3){
+ const a=arr[2],base=arr[0];
+ html+=`<line x1="${sx(a)}" y1="${sy(a)}"
+ x2="${sx(a)}" y2="${sy(base)}"
+ stroke="#8796a2" stroke-dasharray="4 4"/>
+ <text x="${sx(a)+7}" y="${(sy(a)+sy(base))/2}"
+ font-size="10" fill="#52697c">
+ H${isExample?"":" "+fmt(Math.abs(a.y-base.y))}
+ </text>`;
+ }
+
+ const bb=bounds(arr);
+ html+=`<line x1="${180-bb.w*scale/2}" y1="324"
+ x2="${180+bb.w*scale/2}" y2="324" stroke="#718496"/>
+ <text x="180" y="344" text-anchor="middle"
+ font-size="13" font-weight="bold" fill="#172333">
+ W${isExample?"":" = "+fmt(bb.w)+" mm"}
+ </text>
+ <text x="350" y="175" transform="rotate(-90 350 175)"
+ text-anchor="middle" font-size="12" font-weight="bold"
+ fill="#172333">H${isExample?"":" = "+fmt(bb.h)+" mm"}</text>
+ </svg>`;
+
+ $(target).innerHTML=html;
+}
+
+function preview(){
+ $("result").hidden=true;
+ $("error").textContent="";
+ try{
+ const p=geometry(getValues());
+ if(!convex(p))throw Error("形状不成立");
+ draw(p,null,"guide");
+ }catch(e){
+ draw(geometry(getValues(true)),null,"guide",true);
+ }
+}
+
+function makeTable(headers,rows){
+ return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}
+ </tr></thead><tbody>${rows.map(row=>`<tr>
+ ${row.map(v=>`<td>${v}</td>`).join("")}
+ </tr>`).join("")}</tbody></table>`;
+}
+
+function calculate(scroll){
+ if(!current)return;
+ $("error").textContent="";
+ $("result").hidden=true;
+ try{
+ const values=getValues();
+ const p=geometry(values);
+ if(!convex(p))throw Error("枠の形状が成立しません。");
+
+ const offsets=p.map((a,i)=>{
+ const k=Number($("k_"+i).value);
+ const c=Number($("cl_"+i).value);
+ if(k<0||c<0||$("k_"+i).value===""||$("cl_"+i).value==="")
+ throw Error("辺"+names[i]+"の設定を確認してください。");
+ return k-c;
+ });
+
+ const q=offsetPolygon(p,offsets);
+ const pb=bounds(p),qb=bounds(q);
+
+ draw(p,q,"resultDiagram");
+
+ let warning="";
+ if((current==="rect"||current==="right")&&values.d>0){
+ const expected=Math.hypot(values.w,values.h);
+ const diff=Math.abs(values.d-expected);
+ if(diff>1)warning=`<p class="error">
+ 実測対角と計算対角に ${fmt(diff)} mm の差があります。
+ 枠の直角を再確認してください。</p>`;
+ }
+
+ $("overall").innerHTML=`
+ <p class="note">ガラス全体寸法</p>
+ <div class="big">W ${fmt(qb.w)} mm</div>
+ <div class="big">H ${fmt(qb.h)} mm</div>
+ ${warning}
+ <p class="note">枠幅の入力値：${$("frame").value} mm（参考情報）</p>`;
+
+ $("edgeResult").innerHTML=makeTable(
+ ["辺","枠内寸","原寸","かかり"],
+ p.map((a,i)=>[
+ names[i],
+ fmt(distance(a,p[(i+1)%p.length])),
+ "<b>"+fmt(distance(q[i],q[(i+1)%q.length]))+"</b>",
+ fmt(offsets[i])
+ ])
+ );
+
+ const pa=angles(p),qa=angles(q);
+ $("angleResult").innerHTML=makeTable(
+ ["頂点","枠角度","ガラス角度"],
+ pa.map((a,i)=>[i+1,deg(a),deg(qa[i])])
+ );
+
+ const extras=[];
+ if(p.length===4){
+ extras.push(["対角1－3",fmt(distance(p[0],p[2])),fmt(distance(q[0],q[2]))]);
+ extras.push(["対角2－4",fmt(distance(p[1],p[3])),fmt(distance(q[1],q[3]))]);
+ }else{
+ extras.push(["頂点から底辺",fmt(p[2].y-p[0].y),fmt(q[2].y-q[0].y)]);
+ }
+ extras.push(["W",fmt(pb.w),fmt(qb.w)]);
+ extras.push(["H",fmt(pb.h),fmt(qb.h)]);
+
+ $("extraResult").innerHTML=makeTable(
+ ["採寸箇所","枠内寸","原寸"],extras);
+
+ const thickness=Number($("thickness").value);
+ const kg=Math.abs(area(q))/1000000*thickness*2.5;
+ $("weight").textContent=fmt(kg)+" kg";
+
+ $("result").hidden=false;
+ if(scroll)$("result").scrollIntoView({behavior:"smooth"});
+
+ }catch(e){
+ $("error").textContent=e.message;
+ }
+}
+
+function resetApp(){
+ current=null;
+ $("work").hidden=true;
+ document.querySelectorAll(".shape").forEach(b=>b.classList.remove("active"));
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+document.addEventListener("input",e=>{
+ if(/^(k_|cl_|bite$|bead$|clearance$|frame$)/.test(e.target.id))
+ $("result").hidden=true;
+});
+</script>
+</body>
+</html>

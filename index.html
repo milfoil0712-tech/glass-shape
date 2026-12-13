@@ -1,1809 +1,556 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport"
-content="width=device-width, initial-scale=1.0">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#ffffff">
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>図形寸法計算</title>
-
 <style>
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+body{
+margin:0;background:#f0f2f5;color:#20252c;
+font-family:-apple-system,BlinkMacSystemFont,sans-serif;
 }
-
-body {
-  margin: 0;
-  padding: 14px;
-  background: #f2f4f7;
-  color: #20252b;
-  font-family: -apple-system, BlinkMacSystemFont,
-    "Hiragino Sans", sans-serif;
+main{max-width:650px;margin:auto;padding:14px}
+h1{font-size:24px;margin:8px 0}
+h2{font-size:20px;margin:0 0 14px}
+.version{font-size:11px;color:#888}
+.card{
+background:white;border:1px solid #dce1e8;
+border-radius:15px;padding:15px;margin-bottom:14px;
 }
-
-.app {
-  max-width: 580px;
-  margin: auto;
+.shapes{
+display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
 }
-
-h1 {
-  font-size: 23px;
-  margin: 8px 0 18px;
+.shape{
+background:white;border:2px solid #d7dce3;
+border-radius:10px;padding:8px 3px;
+font-size:12px;font-weight:bold;color:#222;
 }
-
-h2 {
-  font-size: 17px;
-  margin: 0 0 12px;
+.shape.active{
+background:#eaf3ff;border-color:#2875c9;color:#1761ad;
 }
-
-.version {
-  color: #888;
-  font-size: 11px;
-  font-weight: normal;
+.shape svg{width:100%;height:57px}
+#drawing{width:100%;display:block}
+.fields{
+display:grid;grid-template-columns:1fr 1fr;
+gap:14px 10px;
 }
-
-.panel {
-  background: white;
-  border: 1px solid #e0e4e9;
-  border-radius: 12px;
-  padding: 14px;
-  margin-bottom: 14px;
+label{display:block;font-size:13px;color:#666}
+label strong{
+font-size:22px;color:#20252c;margin-right:6px
 }
-
-.shapes {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+input{
+width:100%;margin-top:6px;padding:12px 8px;
+border:1px solid #c9d0d9;border-radius:8px;
+font-size:21px;font-weight:bold;color:#222;
+background:white;
 }
-
-.shape-button {
-  background: white;
-  color: #222;
-  border: 1.5px solid #d9dee4;
-  border-radius: 9px;
-  padding: 10px 2px;
-  font-size: 12px;
-  font-weight: bold;
-  min-height: 85px;
+button{font-family:inherit;cursor:pointer}
+.confirm{
+width:100%;padding:15px;border:0;
+border-radius:9px;background:#2474c8;
+color:white;font-size:18px;font-weight:bold;
+margin-top:18px;
 }
-
-.shape-button.active {
-  border: 2px solid #2875c9;
-  background: #edf5ff;
-  color: #195da5;
+.unit{text-align:right;color:#999;font-size:12px}
+#error{color:#d32f2f;font-size:14px}
+.result{
+display:grid;grid-template-columns:1fr 1fr;
+gap:8px;margin-top:15px;
 }
-
-.shape-button svg {
-  width: 100%;
-  height: 48px;
-  display: block;
-  margin-bottom: 5px;
+.result div{
+background:#f1f5fa;padding:12px;
+border-radius:7px;font-size:15px;
 }
-
-.drawing-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.unit {
-  font-size: 12px;
-  color: #888;
-}
-
-#drawing {
-  width: 100%;
-  display: block;
-  margin: 4px 0 12px;
-}
-
-.inputs {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.field {
-  min-width: 0;
-}
-
-.field.wide {
-  grid-column: 1 / -1;
-}
-
-.field label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 5px;
-  font-size: 12px;
-  color: #555;
-}
-
-.field label strong {
-  font-size: 22px;
-  color: #222;
-}
-
-.field input {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #ccd2d9;
-  border-radius: 7px;
-  background: white;
-  color: #222;
-  font-size: 20px;
-  font-weight: bold;
-}
-
-.field input:focus {
-  outline: 2px solid #2875c9;
-}
-
-button {
-  cursor: pointer;
-  touch-action: manipulation;
-  font-family: inherit;
-}
-
-.confirm {
-  width: 100%;
-  border: none;
-  border-radius: 8px;
-  background: #2875c9;
-  color: white;
-  font-size: 18px;
-  font-weight: bold;
-  padding: 15px;
-  margin-top: 16px;
-}
-
-.clear {
-  width: 100%;
-  border: 1px solid #d5d9de;
-  border-radius: 8px;
-  background: white;
-  color: #555;
-  padding: 12px;
-  margin-top: 10px;
-  font-size: 14px;
-}
-
-.direction-area {
-  margin-top: 15px;
-}
-
-.direction-title {
-  font-size: 13px;
-  font-weight: bold;
-  margin-bottom: 7px;
-}
-
-.direction-buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.direction-button {
-  background: white;
-  color: #222;
-  border: 1px solid #ccd2d9;
-  border-radius: 8px;
-  padding: 10px;
-  font-size: 13px;
-  font-weight: bold;
-}
-
-.direction-button.active {
-  background: #edf5ff;
-  border: 2px solid #2875c9;
-  color: #2875c9;
-}
-
-.direction-button svg {
-  width: 65px;
-  height: 42px;
-  display: block;
-  margin: auto auto 5px;
-}
-
-#error {
-  font-size: 13px;
-  color: #d32f2f;
-  line-height: 1.6;
-  margin-top: 8px;
-}
-
-#status {
-  font-size: 12px;
-  color: #888;
-  margin-top: 8px;
-  text-align: center;
-}
-
-.summary {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.result-box {
-  background: #f5f7fa;
-  border-radius: 8px;
-  padding: 12px;
-  min-width: 0;
-}
-
-.result-label {
-  color: #666;
-  font-size: 12px;
-}
-
-.result-value {
-  margin-top: 5px;
-  font-size: 25px;
-  font-weight: bold;
-  overflow-wrap: anywhere;
-}
-
-.blue {
-  color: #2875c9;
-}
-
-.red {
-  color: #d32f2f;
-}
-
-.result-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  border-bottom: 1px solid #e8eaed;
-  padding: 11px 0;
-  font-size: 13px;
-}
-
-.result-row strong {
-  font-size: 16px;
-  white-space: nowrap;
-}
-
-.note {
-  color: #888;
-  font-size: 11px;
-  line-height: 1.7;
-  text-align: center;
-}
+.result b{font-size:20px}
 </style>
 </head>
-
 <body>
+<main>
+<h1>図形寸法計算 <span class="version">Ver.1.3</span></h1>
 
-<div class="app">
+<section class="card">
+<h2>図形選択</h2>
+<div class="shapes" id="shapes"></div>
+</section>
 
-<h1>
-  図形寸法計算
-  <span class="version">Ver.2.0</span>
-</h1>
+<section class="card">
+<h2 id="shapeName"></h2>
+<div class="unit">単位：mm</div>
+<svg id="drawing" viewBox="0 0 360 340"></svg>
 
-<div class="panel">
-  <h2>図形選択</h2>
-  <div class="shapes" id="shapes"></div>
-</div>
-
-<div class="panel">
-
-  <div class="drawing-header">
-    <h2 id="shapeName"></h2>
-    <span class="unit">単位：mm</span>
-  </div>
-
-  <svg id="drawing"
-    viewBox="0 0 380 350"
-    xmlns="http://www.w3.org/2000/svg">
-  </svg>
-
-  <h2>寸法入力</h2>
-
-  <div class="inputs" id="inputs"></div>
-
-  <div id="directionArea"></div>
-
-  <button class="confirm"
-    onclick="confirmDimensions()">
-    寸法決定
-  </button>
-
-  <div id="error"></div>
-  <div id="status"></div>
-
-  <button class="clear" onclick="clearInputs()">
-    入力欄クリア
-  </button>
-
-</div>
-
-<div class="panel">
-  <h2>計算結果</h2>
-  <div id="results"></div>
-</div>
-
-<div class="note">
-  図面は入力寸法に応じた比例表示です。<br>
-  製作前には実際の現場寸法をご確認ください。
-</div>
-
-</div>
+<h2>寸法入力</h2>
+<div class="fields" id="fields"></div>
+<button class="confirm" onclick="calculate()">寸法決定</button>
+<p id="error"></p>
+<div id="result" class="result"></div>
+</section>
+</main>
 
 <script>
+const $=id=>document.getElementById(id);
+const NS="http://www.w3.org/2000/svg";
+const blue="#2474c8";
+const red="#ed3030";
+const black="#20252c";
 
-const BLUE = "#2875c9";
-const RED = "#d32f2f";
-const BLACK = "#20252b";
+const defs=[
+{
+id:"tri",name:"三角形",
+icon:"10,55 105,55 52,5",
+fields:[["A","底辺",1000],["B","右斜辺",900],["C","左斜辺",800]]
+},
+{
+id:"right",name:"直角三角形",
+icon:"10,55 105,55 10,5",
+fields:[["A","底辺",1000],["C","垂直辺",700]]
+},
+{
+id:"rect",name:"長方形",
+icon:"8,8 107,8 107,52 8,52",
+fields:[["W","幅",1000],["H","高さ",700]]
+},
+{
+id:"trap",name:"台形",
+icon:"5,55 110,55 88,8 28,8",
+fields:[["A","下辺",1200],["B","右斜辺",700],["C","上辺",800],["D","左斜辺",700]]
+},
+{
+id:"quad",name:"異形四角形",
+icon:"8,55 108,55 85,5 25,20",
+fields:[["A","下辺",1000],["B","右辺",850],["C","上辺",800],["D","左辺",700],["E","対角",1200]]
+},
+{
+id:"para",name:"平行四辺形",
+icon:"5,55 85,55 110,8 30,8",
+fields:[["A","下辺",1000],["B","斜辺",700],["E","対角",1400]]
+},
+{
+id:"stairs",name:"階段手すり型",
+icon:"8,35 108,5 108,27 8,57",
+fields:[["A","下側斜辺",1166.2],["B","垂直辺",450],["W","水平幅",1000]]
+}
+];
 
-const shapes = {
+let current=defs[0];
+const saved={};
 
-  triangle: {
-    name: "三角形",
-    icon: "8,48 82,48 49,6",
-    fields: [
-      ["A","底辺"],
-      ["B","右辺"],
-      ["C","左辺"]
-    ],
-    defaults: [1000,800,900]
-  },
-
-  right: {
-    name: "直角三角形",
-    icon: "10,6 10,48 82,48",
-    fields: [
-      ["A","底辺"],
-      ["C","左辺・高さ"]
-    ],
-    defaults: [1000,700]
-  },
-
-  rectangle: {
-    name: "長方形",
-    icon: "5,10 85,10 85,48 5,48",
-    fields: [
-      ["A","幅"],
-      ["B","高さ"]
-    ],
-    defaults: [1000,700]
-  },
-
-  trapezoid: {
-    name: "台形",
-    icon: "5,48 85,48 68,7 24,7",
-    fields: [
-      ["A","底辺"],
-      ["B","右辺"],
-      ["C","上辺"],
-      ["D","左辺"]
-    ],
-    defaults: [1000,700,600,700]
-  },
-
-  quadrilateral: {
-    name: "異形四角形",
-    icon: "7,48 83,48 65,5 20,16",
-    fields: [
-      ["A","底辺"],
-      ["B","右辺"],
-      ["C","上辺"],
-      ["D","左辺"],
-      ["E","左下から右上の対角線"]
-    ],
-    defaults: [1000,800,700,900,1200]
-  },
-
-  parallelogram: {
-    name: "平行四辺形",
-    icon: "5,48 65,48 85,8 25,8",
-    fields: [
-      ["A","底辺"],
-      ["B","右辺"],
-      ["E","左上から右下の対角線"]
-    ],
-    defaults: [1000,649,1035.6]
-  },
-
-  stair: {
-    name: "階段手すり型",
-    icon: "8,48 82,20 82,3 8,31",
-    fields: [
-      ["A","下側斜辺"],
-      ["B","垂直辺"],
-      ["E","低い側の上端から高い側の下端"]
-    ],
-    defaults: [1166.2,450,1011.2]
-  }
-
-};
-
-let selected = "triangle";
-let confirmed = [];
-let currentGeometry = null;
-
-let draftDirection = 1;
-let confirmedDirection = 1;
-
-function fmt(value) {
-  return Number(value.toFixed(1)).toString();
+function el(tag,attrs={},content=""){
+const e=document.createElementNS(NS,tag);
+for(const k in attrs)e.setAttribute(k,attrs[k]);
+if(content!=="")e.textContent=content;
+return e;
 }
 
-function point(x,y) {
-  return {x,y};
+function add(tag,attrs,content){
+const e=el(tag,attrs,content);
+$("drawing").appendChild(e);
+return e;
 }
 
-function distance(a,b) {
-  return Math.hypot(b.x-a.x,b.y-a.y);
+function fmt(n){
+return String(Math.round(n*10)/10);
 }
 
-function trianglePoint(base,right,left) {
-
-  if (
-    base <= 0 ||
-    right <= 0 ||
-    left <= 0 ||
-    base + right <= left ||
-    base + left <= right ||
-    right + left <= base
-  ) return null;
-
-  const x =
-    (base*base + left*left - right*right) /
-    (2*base);
-
-  const y2 = left*left-x*x;
-
-  if (y2 <= 0) return null;
-
-  return point(x,Math.sqrt(y2));
+function distance(a,b){
+return Math.hypot(b.x-a.x,b.y-a.y);
 }
 
-function rotatePoint(p,angle) {
-  return point(
-    p.x*Math.cos(angle)-p.y*Math.sin(angle),
-    p.x*Math.sin(angle)+p.y*Math.cos(angle)
-  );
+function point(x,y){return{x,y}}
+
+function selectShape(id){
+current=defs.find(d=>d.id===id);
+$("shapeName").textContent=current.name;
+
+$("shapes").innerHTML=defs.map(d=>`
+<button class="shape ${d.id===id?"active":""}"
+onclick="selectShape('${d.id}')">
+<svg viewBox="0 0 115 62">
+<polygon points="${d.icon}" fill="none"
+stroke="currentColor" stroke-width="2.5"
+stroke-linejoin="round"/>
+</svg>${d.name}</button>`).join("");
+
+$("fields").innerHTML=current.fields.map(([k,label,val])=>`
+<label><strong>${k}</strong>${label}
+<input id="in${k}" type="number" inputmode="decimal"
+min="0.1" step="any"
+value="${saved[id]?.[k]??val}">
+</label>`).join("");
+
+$("error").textContent="";
+calculate();
 }
 
-function isConvex(p) {
+function triangle(a,b,c){
+if(a+b<=c||a+c<=b||b+c<=a)
+throw Error("三角形が成立しません。寸法を確認してください。");
 
-  const cross = [];
+const x=(a*a+c*c-b*b)/(2*a);
+const h=Math.sqrt(c*c-x*x);
 
-  for(let i=0;i<p.length;i++) {
-
-    const a=p[i];
-    const b=p[(i+1)%p.length];
-    const c=p[(i+2)%p.length];
-
-    cross.push(
-      (b.x-a.x)*(c.y-b.y) -
-      (b.y-a.y)*(c.x-b.x)
-    );
-  }
-
-  return cross.every(x=>x>0) ||
-         cross.every(x=>x<0);
+return [point(0,0),point(a,0),point(x,h)];
 }
 
-function calculate(type,values,direction=1) {
+function geometry(v){
+const {A,B,C,D,E,W,H}=v;
 
-  if (
-    values.length !== shapes[type].fields.length ||
-    values.some(v=>!Number.isFinite(v)||v<=0)
-  ) return null;
+switch(current.id){
 
-  const [a,b,c,d,e]=values;
+case "tri":
+return triangle(A,B,C);
 
-  let p;
-  let diagonal=null;
-  let rise=0;
-  let slope=0;
+case "right":
+return [point(0,0),point(A,0),point(0,C)];
 
-  // 三角形
+case "rect":
+return [point(0,0),point(W,0),point(W,H),point(0,H)];
 
-  if(type==="triangle") {
+case "trap":{
+const diff=A-C;
 
-    const t=trianglePoint(a,b,c);
+if(Math.abs(diff)<0.000001)
+throw Error("上下辺が同じ場合は平行四辺形を使用してください。");
 
-    if(!t) return null;
+const x=(D*D-B*B+diff*diff)/(2*diff);
+const h2=D*D-x*x;
 
-    p=[
-      point(0,0),
-      point(a,0),
-      t
-    ];
+if(h2<=0)throw Error("台形が成立しません。");
 
-  // 直角三角形
+const h=Math.sqrt(h2);
 
-  } else if(type==="right") {
-
-    p=[
-      point(0,0),
-      point(a,0),
-      point(0,b)
-    ];
-
-  // 長方形
-
-  } else if(type==="rectangle") {
-
-    p=[
-      point(0,0),
-      point(a,0),
-      point(a,b),
-      point(0,b)
-    ];
-
-  // 台形
-
-  } else if(type==="trapezoid") {
-
-    const diff=a-c;
-
-    if(Math.abs(diff)<0.000001) return null;
-
-    const x=
-      (diff*diff+d*d-b*b)/(2*diff);
-
-    const y2=d*d-x*x;
-
-    if(y2<=0) return null;
-
-    const h=Math.sqrt(y2);
-
-    p=[
-      point(0,0),
-      point(a,0),
-      point(x+c,h),
-      point(x,h)
-    ];
-
-  // 異形四角形
-
-  } else if(type==="quadrilateral") {
-
-    const lower=trianglePoint(e,b,a);
-    const upper=trianglePoint(e,c,d);
-
-    if(!lower||!upper) return null;
-
-    const rotation=
-      Math.atan2(lower.y,lower.x);
-
-    const q=[
-      point(0,0),
-      lower,
-      point(e,0),
-      point(upper.x,-upper.y)
-    ];
-
-    p=q.map(v=>{
-
-      const r=rotatePoint(v,-rotation);
-
-      return point(r.x,-r.y);
-
-    });
-
-    diagonal={
-      from:0,
-      to:2,
-      value:e
-    };
-
-  // 平行四辺形
-
-  } else if(type==="parallelogram") {
-
-    const E=c;
-
-    const t=trianglePoint(a,E,b);
-
-    if(!t) return null;
-
-    p=[
-      point(0,0),
-      point(a,0),
-      point(a+t.x,t.y),
-      point(t.x,t.y)
-    ];
-
-    diagonal={
-      from:3,
-      to:1,
-      value:E
-    };
-
-  // 階段手すり型
-
-  } else if(type==="stair") {
-
-    const E=c;
-
-    rise=(a*a+b*b-E*E)/(2*b);
-
-    if(rise<0 || rise>=a) return null;
-
-    const width2=a*a-rise*rise;
-
-    if(width2<=0) return null;
-
-    const width=Math.sqrt(width2);
-
-    slope=Math.atan2(rise,width)*180/Math.PI;
-
-    if(direction===1) {
-
-      p=[
-        point(0,0),
-        point(width,rise),
-        point(width,rise+b),
-        point(0,b)
-      ];
-
-      diagonal={
-        from:3,
-        to:1,
-        value:E
-      };
-
-    } else {
-
-      p=[
-        point(0,rise),
-        point(width,0),
-        point(width,b),
-        point(0,rise+b)
-      ];
-
-      diagonal={
-        from:2,
-        to:0,
-        value:E
-      };
-
-    }
-  }
-
-  if(!p||!isConvex(p)) return null;
-
-  if(p.some(v=>
-    !Number.isFinite(v.x)||
-    !Number.isFinite(v.y)
-  )) return null;
-
-  const minX=Math.min(...p.map(v=>v.x));
-  const maxX=Math.max(...p.map(v=>v.x));
-  const minY=Math.min(...p.map(v=>v.y));
-  const maxY=Math.max(...p.map(v=>v.y));
-
-  const angles=p.map((v,i)=>{
-
-    const prev=p[(i+p.length-1)%p.length];
-    const next=p[(i+1)%p.length];
-
-    const ux=prev.x-v.x;
-    const uy=prev.y-v.y;
-    const vx=next.x-v.x;
-    const vy=next.y-v.y;
-
-    const cos=
-      (ux*vx+uy*vy)/
-      (Math.hypot(ux,uy)*Math.hypot(vx,vy));
-
-    return Math.acos(
-      Math.max(-1,Math.min(1,cos))
-    )*180/Math.PI;
-  });
-
-  return {
-    points:p,
-    angles,
-    minX,maxX,minY,maxY,
-    width:maxX-minX,
-    height:maxY-minY,
-    diagonal,
-    rise,
-    slope
-  };
+return [point(0,0),point(A,0),
+point(x+C,h),point(x,h)];
 }
 
-// 図形選択画面
+case "quad":{
+const p=triangle(A,B,E);
+const t=triangle(E,C,D)[2];
+const ux=p[2].x/E;
+const uy=p[2].y/E;
 
-function renderShapeButtons() {
-
-  document.getElementById("shapes").innerHTML=
-    Object.entries(shapes).map(([key,s])=>`
-
-      <button
-        class="shape-button ${key===selected?"active":""}"
-        onclick="selectShape('${key}')">
-
-        <svg viewBox="0 0 90 56">
-
-          <polygon points="${s.icon}"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linejoin="round"/>
-
-        </svg>
-
-        ${s.name}
-
-      </button>
-
-    `).join("");
+return [p[0],p[1],p[2],
+point(t.x*ux-t.y*uy,t.x*uy+t.y*ux)];
 }
 
-function selectShape(type) {
+case "para":{
+const x=(E*E-A*A-B*B)/(2*A);
+const h2=B*B-x*x;
 
-  selected=type;
+if(h2<=0)throw Error("平行四辺形が成立しません。");
 
-  draftDirection=1;
-  confirmedDirection=1;
+const h=Math.sqrt(h2);
 
-  confirmed=[...shapes[type].defaults];
-
-  currentGeometry=
-    calculate(type,confirmed,confirmedDirection);
-
-  document.getElementById("shapeName")
-    .textContent=shapes[type].name;
-
-  document.getElementById("error").textContent="";
-  document.getElementById("status").textContent="";
-
-  renderShapeButtons();
-  renderInputs();
-  renderDirection();
-  draw();
-  renderResults();
+return [point(0,0),point(A,0),
+point(A+x,h),point(x,h)];
 }
 
-// 寸法入力欄
+case "stairs":{
+if(A<W)throw Error("斜辺Aは水平幅W以上にしてください。");
 
-function renderInputs() {
+const rise=Math.sqrt(A*A-W*W);
 
-  document.getElementById("inputs").innerHTML=
-    shapes[selected].fields.map(([letter,name],i)=>`
-
-      <div class="field ${letter==="E"?"wide":""}">
-
-        <label for="input${i}">
-          <strong>${letter}</strong>
-          ${name}
-        </label>
-
-        <input
-          id="input${i}"
-          type="number"
-          inputmode="decimal"
-          min="0"
-          step="any"
-          value="${confirmed[i]}"
-          placeholder="mm"
-          oninput="editing()">
-
-      </div>
-
-    `).join("");
+return [point(0,0),point(W,rise),
+point(W,rise+B),point(0,B)];
+}
+}
 }
 
-function renderDirection() {
+function calculate(){
+try{
+const v={};
 
-  const area=document.getElementById("directionArea");
+for(const [k] of current.fields){
+const n=Number($("in"+k).value);
 
-  if(selected!=="stair") {
+if(!Number.isFinite(n)||n<=0)
+throw Error("すべての寸法を正しく入力してください。");
 
-    area.innerHTML="";
-    return;
-  }
-
-  area.innerHTML=`
-
-    <div class="direction-area">
-
-      <div class="direction-title">
-        階段の向き
-      </div>
-
-      <div class="direction-buttons">
-
-        <button
-          class="direction-button ${draftDirection===1?"active":""}"
-          onclick="setDirection(1)">
-
-          <svg viewBox="0 0 90 60">
-
-            <polygon
-              points="8,55 82,25 82,5 8,35"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"/>
-
-          </svg>
-
-          右上がり
-
-        </button>
-
-        <button
-          class="direction-button ${draftDirection===-1?"active":""}"
-          onclick="setDirection(-1)">
-
-          <svg viewBox="0 0 90 60">
-
-            <polygon
-              points="8,25 82,55 82,35 8,5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"/>
-
-          </svg>
-
-          左上がり
-
-        </button>
-
-      </div>
-
-    </div>
-  `;
+v[k]=n;
 }
 
-function setDirection(value) {
+const p=geometry(v);
 
-  draftDirection=value;
+for(let i=0;i<p.length;i++){
+const a=p[i];
+const b=p[(i+1)%p.length];
+const c=p[(i+2)%p.length];
 
-  renderDirection();
-  editing();
+const cross=(b.x-a.x)*(c.y-b.y)
+-(b.y-a.y)*(c.x-b.x);
+
+if(!Number.isFinite(cross)||cross<=0.000001)
+throw Error("図形が成立しません。寸法を確認してください。");
 }
 
-function editing() {
+saved[current.id]=v;
+draw(p);
+$("error").textContent="";
 
-  document.getElementById("status").textContent=
-    "編集中・寸法決定で図面を更新";
-
-  document.getElementById("error").textContent="";
+}catch(e){
+$("error").textContent=e.message;
+}
 }
 
-function clearInputs() {
+function angle(a,b,c){
+const ux=a.x-b.x;
+const uy=a.y-b.y;
+const vx=c.x-b.x;
+const vy=c.y-b.y;
 
-  shapes[selected].fields.forEach((_,i)=>{
+const cos=(ux*vx+uy*vy)/
+(Math.hypot(ux,uy)*Math.hypot(vx,vy));
 
-    document.getElementById("input"+i).value="";
-
-  });
-
-  editing();
+return Math.acos(Math.max(-1,Math.min(1,cos)));
 }
 
-// 寸法決定
+function dimension(x,y,key,value,rotation=0,color=black){
+const t=add("text",{
+x,y,fill:color,
+"text-anchor":"middle",
+"dominant-baseline":"central",
+"font-weight":"700",
+"font-size":"15",
+transform:`rotate(${rotation} ${x} ${y})`,
+stroke:"white",
+"stroke-width":"3",
+"paint-order":"stroke"
+});
 
-function confirmDimensions() {
-
-  const values=shapes[selected].fields.map((_,i)=>
-    Number(document.getElementById("input"+i).value)
-  );
-
-  const geometry=
-    calculate(selected,values,draftDirection);
-
-  if(!geometry) {
-
-    let message=
-      "図形が成立しません。寸法を確認してください。";
-
-    if(selected==="stair") {
-
-      message+=
-        " Eは低い側の上端から高い側の下端までの寸法です。";
-    }
-
-    if(selected==="trapezoid"&&values[0]===values[2]) {
-
-      message=
-        "上下の辺が同じ長さの場合は、長方形または平行四辺形を選択してください。";
-    }
-
-    document.getElementById("error").textContent=
-      message;
-
-    return;
-  }
-
-  confirmed=values;
-  confirmedDirection=draftDirection;
-  currentGeometry=geometry;
-
-  document.getElementById("error").textContent="";
-
-  document.getElementById("status").textContent=
-    "寸法確定";
-
-  document.activeElement.blur();
-
-  draw();
-  renderResults();
+t.appendChild(el("tspan",{"font-size":"21"},key));
+t.appendChild(el("tspan",{"font-size":"15"}," : "+fmt(value)));
 }
 
-// 図面描画
+function draw(p){
 
-function draw() {
+$("drawing").innerHTML="";
 
-  const svg=document.getElementById("drawing");
-  const g=currentGeometry;
+const minX=Math.min(...p.map(q=>q.x));
+const maxX=Math.max(...p.map(q=>q.x));
+const minY=Math.min(...p.map(q=>q.y));
+const maxY=Math.max(...p.map(q=>q.y));
 
-  if(!g) {
+const W=maxX-minX;
+const H=maxY-minY;
 
-    svg.innerHTML="";
-    return;
-  }
+const s=Math.min(210/W,190/H);
 
-  const p=g.points;
+const left=48+(210-W*s)/2;
+const top=52+(190-H*s)/2;
 
-  const scale=Math.min(
-    205/g.width,
-    190/g.height
-  );
+const q=p.map(a=>point(
+left+(a.x-minX)*s,
+top+(maxY-a.y)*s
+));
 
-  const cx=(g.minX+g.maxX)/2;
-  const cy=(g.minY+g.maxY)/2;
+const l=left;
+const r=left+W*s;
+const t=top;
+const b=top+H*s;
+const n=q.length;
 
-  const map=v=>point(
-    155+(v.x-cx)*scale,
-    160-(v.y-cy)*scale
-  );
+// 図形外周
+add("polygon",{
+points:q.map(a=>`${a.x},${a.y}`).join(" "),
+fill:"#f3f6fa",
+stroke:black,
+"stroke-width":"2.4",
+"stroke-linejoin":"round"
+});
 
-  const q=p.map(map);
+// 対角線
+const diagonal=["quad","para","stairs","rect"].includes(current.id);
 
-  const center=point(
-    q.reduce((s,v)=>s+v.x,0)/q.length,
-    q.reduce((s,v)=>s+v.y,0)/q.length
-  );
+let Evalue=null;
 
-  const lines=[];
-  const reserved=[];
-  const segments=q.map((v,i)=>[
-    v,q[(i+1)%q.length]
-  ]);
+if(diagonal){
 
-  function addLine(a,b,color,width=1.2) {
+const i=current.id==="stairs"?3:0;
+const j=current.id==="stairs"?1:2;
 
-    lines.push(`
-      <line
-        x1="${a.x}" y1="${a.y}"
-        x2="${b.x}" y2="${b.y}"
-        stroke="${color}"
-        stroke-width="${width}"/>
-    `);
-  }
+const a=q[i];
+const c=q[j];
 
-  lines.push(`
-    <polygon
-      points="${q.map(v=>`${v.x},${v.y}`).join(" ")}"
-      fill="#f8fbff"
-      stroke="${BLACK}"
-      stroke-width="1.8"
-      stroke-linejoin="round"/>
-  `);
+Evalue=distance(p[i],p[j]);
 
-  // 文字の重なり防止
+add("line",{
+x1:a.x,y1:a.y,
+x2:c.x,y2:c.y,
+stroke:blue,
+"stroke-width":"1.3"
+});
 
-  function rect(x,y,w,h,rotation=0) {
+const dx=c.x-a.x;
+const dy=c.y-a.y;
+const len=Math.hypot(dx,dy);
 
-    const rad=rotation*Math.PI/180;
+let rot=Math.atan2(dy,dx)*180/Math.PI;
 
-    const rw=
-      Math.abs(Math.cos(rad))*w+
-      Math.abs(Math.sin(rad))*h;
+if(rot>90)rot-=180;
+if(rot< -90)rot+=180;
 
-    const rh=
-      Math.abs(Math.sin(rad))*w+
-      Math.abs(Math.cos(rad))*h;
-
-    return {
-      left:x-rw/2,
-      right:x+rw/2,
-      top:y-rh/2,
-      bottom:y+rh/2
-    };
-  }
-
-  function overlap(a,b) {
-
-    return !(
-      a.right+3<b.left ||
-      a.left-3>b.right ||
-      a.bottom+3<b.top ||
-      a.top-3>b.bottom
-    );
-  }
-
-  function lineHitsBox(a,b,r) {
-
-    let t0=0,t1=1;
-
-    const dx=b.x-a.x;
-    const dy=b.y-a.y;
-
-    const tests=[
-      [-dx,a.x-r.left],
-      [dx,r.right-a.x],
-      [-dy,a.y-r.top],
-      [dy,r.bottom-a.y]
-    ];
-
-    for(const [u,v] of tests) {
-
-      if(Math.abs(u)<1e-9) {
-
-        if(v<0) return false;
-
-      } else {
-
-        const t=v/u;
-
-        if(u<0) t0=Math.max(t0,t);
-        else t1=Math.min(t1,t);
-
-        if(t0>t1) return false;
-      }
-    }
-
-    return true;
-  }
-
-  function freePosition(box) {
-
-    return (
-      box.left>=3 &&
-      box.right<=377 &&
-      box.top>=3 &&
-      box.bottom<=346 &&
-      !reserved.some(r=>overlap(r,box)) &&
-      !segments.some(([a,b])=>lineHitsBox(a,b,box))
-    );
-  }
-
-  // 三角形の垂直高さ
-
-  if(selected==="triangle") {
-
-    const top=q[2];
-    const foot=map(point(p[2].x,0));
-
-    addLine(top,foot,BLUE,1.1);
-    segments.push([top,foot]);
-
-    if(p[2].x<0) {
-
-      addLine(foot,q[0],BLUE,0.8);
-      segments.push([foot,q[0]]);
-
-    } else if(p[2].x>p[1].x) {
-
-      addLine(q[1],foot,BLUE,0.8);
-      segments.push([q[1],foot]);
-    }
-
-    const side=p[2].x>p[1].x?1:-1;
-
-    lines.push(`
-      <path d="
-        M ${foot.x+side*9} ${foot.y}
-        v -9
-        h ${-side*9}
-      "
-      fill="none"
-      stroke="${BLUE}"
-      stroke-width="1"/>
-    `);
-  }
-
-  // 対角線
-
-  if(g.diagonal) {
-
-    const a=q[g.diagonal.from];
-    const b=q[g.diagonal.to];
-
-    addLine(a,b,BLUE,1.1);
-
-    segments.push([a,b]);
-  }
-
-  // Hは右側に独立表示
-
-  const topY=Math.min(...q.map(v=>v.y));
-  const bottomY=Math.max(...q.map(v=>v.y));
-
-  const hx=307;
-  const hy=(topY+bottomY)/2;
-
-  lines.push(`
-    <path d="
-      M ${hx-6} ${topY} H ${hx+6}
-      M ${hx} ${topY} V ${bottomY}
-      M ${hx-6} ${bottomY} H ${hx+6}
-    "
-    fill="none"
-    stroke="${BLUE}"
-    stroke-width="1.2"/>
-
-    <text
-      x="345"
-      y="${hy-6}"
-      font-size="21"
-      font-weight="bold"
-      text-anchor="middle"
-      fill="${BLUE}">H</text>
-
-    <text
-      x="345"
-      y="${hy+14}"
-      font-size="14"
-      text-anchor="middle"
-      fill="${BLUE}">${fmt(g.height)}</text>
-  `);
-
-  reserved.push({
-    left:299,
-    right:379,
-    top:topY-6,
-    bottom:bottomY+6
-  });
-
-  reserved.push(rect(345,hy,65,45));
-
-  // 階段手すり型の水平幅 W
-
-  if(selected==="stair") {
-
-    const leftX=Math.min(...q.map(v=>v.x));
-    const rightX=Math.max(...q.map(v=>v.x));
-    const wy=305;
-    const wx=(leftX+rightX)/2;
-
-    lines.push(`
-      <path d="
-        M ${leftX} ${wy-6} V ${wy+6}
-        M ${leftX} ${wy} H ${rightX}
-        M ${rightX} ${wy-6} V ${wy+6}
-      "
-      stroke="${BLUE}"
-      stroke-width="1.2"
-      fill="none"/>
-
-      <text
-        x="${wx}" y="333"
-        text-anchor="middle"
-        fill="${BLUE}"
-        font-size="15"
-        font-weight="bold">
-
-        <tspan font-size="21">W</tspan>
-        <tspan>：${fmt(g.width)}</tspan>
-
-      </text>
-    `);
-
-    reserved.push({
-      left:leftX-5,
-      right:rightX+5,
-      top:298,
-      bottom:345
-    });
-  }
-
-  // 文字を配置できる場所を探す
-
-  function placeLabel(candidates,w,h,rotation=0) {
-
-    for(const pos of candidates) {
-
-      const box=rect(
-        pos.x,pos.y,w,h,rotation
-      );
-
-      if(freePosition(box)) {
-
-        reserved.push(box);
-
-        return {
-          x:pos.x,
-          y:pos.y,
-          rotation,
-          box
-        };
-      }
-    }
-
-    return null;
-  }
-
-  // 混雑時は余白へ表示
-
-  let extraY=365;
-
-  function fallbackLabel(
-    origin,w,h,rotation,color
-  ) {
-
-    const x=150;
-    const y=extraY;
-
-    extraY+=28;
-
-    const box=rect(x,y,w,h);
-
-    reserved.push(box);
-
-    lines.push(`
-      <path
-        d="M ${origin.x} ${origin.y}
-           L ${x-55} ${y}"
-        stroke="${color}"
-        stroke-width="0.7"
-        fill="none"/>
-    `);
-
-    return {x,y,rotation:0,box};
-  }
-
-  // 各辺の寸法：太字・大きいアルファベット
-
-  q.forEach((a,i)=>{
-
-    const b=q[(i+1)%q.length];
-
-    const dx=b.x-a.x;
-    const dy=b.y-a.y;
-    const len=Math.hypot(dx,dy);
-
-    const mx=(a.x+b.x)/2;
-    const my=(a.y+b.y)/2;
-
-    let nx=-dy/len;
-    let ny=dx/len;
-
-    if(
-      nx*(mx-center.x)+
-      ny*(my-center.y)<0
-    ) {
-
-      nx=-nx;
-      ny=-ny;
-    }
-
-    let rotation=Math.atan2(dy,dx)*180/Math.PI;
-
-    if(rotation>90) rotation-=180;
-    if(rotation<-90) rotation+=180;
-
-    const letter=String.fromCharCode(65+i);
-
-    const value=fmt(
-      distance(p[i],p[(i+1)%p.length])
-    );
-
-    const textWidth=35+value.length*9;
-    const candidates=[];
-
-    for(const gap of [19,23,28,34,40,48]) {
-
-      for(const shift of [0,-0.12,0.12,-0.23,0.23]) {
-
-        candidates.push({
-          x:mx+nx*gap+dx*shift,
-          y:my+ny*gap+dy*shift
-        });
-      }
-    }
-
-    let chosen=placeLabel(
-      candidates,textWidth,23,rotation
-    );
-
-    if(!chosen) {
-
-      chosen=fallbackLabel(
-        point(mx,my),
-        textWidth,23,0,BLACK
-      );
-    }
-
-    lines.push(`
-      <g transform="
-        translate(${chosen.x} ${chosen.y})
-        rotate(${chosen.rotation})
-      ">
-
-        <text
-          x="0"
-          y="0"
-          dominant-baseline="central"
-          text-anchor="middle"
-          fill="${BLACK}"
-          font-size="15"
-          font-weight="bold"
-          stroke="white"
-          stroke-width="3"
-          paint-order="stroke">
-
-          <tspan font-size="21">${letter}</tspan>
-          <tspan>：${value}</tspan>
-
-        </text>
-
-      </g>
-    `);
-
-  });
-
-  // 対角線 E の寸法
-
-  if(g.diagonal) {
-
-    const a=q[g.diagonal.from];
-    const b=q[g.diagonal.to];
-
-    const dx=b.x-a.x;
-    const dy=b.y-a.y;
-    const len=Math.hypot(dx,dy);
-
-    let rotation=
-      Math.atan2(dy,dx)*180/Math.PI;
-
-    if(rotation>90) rotation-=180;
-    if(rotation<-90) rotation+=180;
-
-    const value=fmt(g.diagonal.value);
-
-    const mx=(a.x+b.x)/2;
-    const my=(a.y+b.y)/2;
-
-    const candidates=[];
-
-    for(const gap of [17,-17,24,-24,32,-32,40,-40]) {
-
-      for(const shift of [0,-0.15,0.15]) {
-
-        candidates.push({
-
-          x:mx-dy/len*gap+dx*shift,
-
-          y:my+dx/len*gap+dy*shift
-
-        });
-      }
-    }
-
-    let chosen=placeLabel(
-      candidates,
-      35+value.length*8,
-      23,
-      rotation
-    );
-
-    if(!chosen) {
-
-      chosen=fallbackLabel(
-        point(mx,my),
-        35+value.length*8,
-        23,0,BLUE
-      );
-    }
-
-    lines.push(`
-      <g transform="
-        translate(${chosen.x} ${chosen.y})
-        rotate(${chosen.rotation})
-      ">
-
-        <text
-          x="0"
-          y="0"
-          text-anchor="middle"
-          dominant-baseline="central"
-          fill="${BLUE}"
-          font-size="15"
-          font-weight="bold"
-          stroke="white"
-          stroke-width="3"
-          paint-order="stroke">
-
-          <tspan font-size="21">E</tspan>
-          <tspan>：${value}</tspan>
-
-        </text>
-
-      </g>
-    `);
-  }
-
-  // 全頂点の角度マーク
-
-  const angleData=q.map((v,i)=>{
-
-    const prev=q[(i+q.length-1)%q.length];
-    const next=q[(i+1)%q.length];
-
-    const l1=distance(v,prev);
-    const l2=distance(v,next);
-
-    const u=point(
-      (prev.x-v.x)/l1,
-      (prev.y-v.y)/l1
-    );
-
-    const w=point(
-      (next.x-v.x)/l2,
-      (next.y-v.y)/l2
-    );
-
-    const radius=Math.min(
-      20,l1*0.22,l2*0.22
-    );
-
-    const start=point(
-      v.x+u.x*radius,
-      v.y+u.y*radius
-    );
-
-    const end=point(
-      v.x+w.x*radius,
-      v.y+w.y*radius
-    );
-
-    const cross=u.x*w.y-u.y*w.x;
-    const sweep=cross>0?1:0;
-
-    lines.push(`
-      <path
-        d="M ${start.x} ${start.y}
-           A ${radius} ${radius}
-           0 0 ${sweep}
-           ${end.x} ${end.y}"
-        stroke="${RED}"
-        stroke-width="1.1"
-        fill="none"/>
-    `);
-
-    const startAngle=Math.atan2(u.y,u.x);
-
-    const arcAngle=
-      g.angles[i]*Math.PI/180*(sweep?1:-1);
-
-    let last=start;
-
-    for(let j=1;j<=12;j++) {
-
-      const angle=
-        startAngle+arcAngle*j/12;
-
-      const nextPoint=point(
-        v.x+radius*Math.cos(angle),
-        v.y+radius*Math.sin(angle)
-      );
-
-      segments.push([last,nextPoint]);
-
-      last=nextPoint;
-    }
-
-    const bx=u.x+w.x;
-    const by=u.y+w.y;
-    const bl=Math.hypot(bx,by);
-
-    return {
-      vertex:v,
-      nx:bx/bl,
-      ny:by/bl,
-      radius,
-      value:fmt(g.angles[i])+"°"
-    };
-  });
-
-  // 赤色・細字・小さめの角度表示
-
-  angleData.forEach(item=>{
-
-    const v=item.vertex;
-    const nx=item.nx;
-    const ny=item.ny;
-    const radius=item.radius;
-    const value=item.value;
-
-    const candidates=[];
-
-    for(const gap of [
-      radius+15,
-      radius+22,
-      radius+30,
-      radius+40,
-      -22,-30,-40,-50
-    ]) {
-
-      for(const shift of [0,-8,8,-16,16]) {
-
-        candidates.push({
-
-          x:v.x+nx*gap-ny*shift,
-
-          y:v.y+ny*gap+nx*shift
-
-        });
-      }
-    }
-
-    let chosen=placeLabel(
-      candidates,
-      value.length*7.5,
-      15
-    );
-
-    if(!chosen) {
-
-      chosen=fallbackLabel(
-        v,
-        value.length*7.5,
-        15,0,RED
-      );
-    }
-
-    lines.push(`
-      <text
-        x="${chosen.x}"
-        y="${chosen.y}"
-        fill="${RED}"
-        font-size="12"
-        font-weight="normal"
-        text-anchor="middle"
-        dominant-baseline="central"
-        stroke="white"
-        stroke-width="2.5"
-        paint-order="stroke">
-        ${value}
-      </text>
-    `);
-
-  });
-
-  const viewHeight=
-    extraY===365?350:extraY+5;
-
-  svg.setAttribute(
-    "viewBox",
-    "0 0 380 "+viewHeight
-  );
-
-  svg.innerHTML=lines.join("");
+dimension(
+(a.x+c.x)/2-dy/len*13,
+(a.y+c.y)/2+dx/len*13,
+"E",Evalue,rot,blue
+);
 }
 
-// 計算結果表示
+// 各辺の寸法
+// 引き出し線なし・辺に平行表示
+const sides=[];
 
-function renderResults() {
+for(let i=0;i<n;i++){
 
-  const g=currentGeometry;
+const j=(i+1)%n;
+const a=q[i];
+const c=q[j];
 
-  if(!g) {
+const dx=c.x-a.x;
+const dy=c.y-a.y;
+const len=Math.hypot(dx,dy);
 
-    document.getElementById("results").innerHTML="";
-    return;
-  }
+const value=distance(p[i],p[j]);
+const key="ABCD"[i];
 
-  let html=`
+sides.push([key,value]);
 
-    <div class="summary">
+let rot=Math.atan2(dy,dx)*180/Math.PI;
 
-      <div class="result-box">
+if(rot>90)rot-=180;
+if(rot< -90)rot+=180;
 
-        <div class="result-label">
-          全体幅 W
-        </div>
+const offset=17;
 
-        <div class="result-value">
-          ${fmt(g.width)}
-          <small style="font-size:12px">mm</small>
-        </div>
-
-      </div>
-
-      <div class="result-box">
-
-        <div class="result-label">
-          全体高さ H
-        </div>
-
-        <div class="result-value blue">
-          ${fmt(g.height)}
-          <small style="font-size:12px">mm</small>
-        </div>
-
-      </div>
-
-    </div>
-  `;
-
-  const names=g.points.length===3?
-    [
-      "左下角度",
-      "右下角度",
-      "頂点角度"
-    ]:
-    [
-      "左下角度",
-      "右下角度",
-      "右上角度",
-      "左上角度"
-    ];
-
-  g.angles.forEach((angle,i)=>{
-
-    html+=`
-
-      <div class="result-row">
-
-        <span>${names[i]}</span>
-
-        <span class="red">
-          ${fmt(angle)}°
-        </span>
-
-      </div>
-    `;
-  });
-
-  function resultRow(label,value,unit="mm",color="") {
-
-    return `
-
-      <div class="result-row">
-
-        <span>${label}</span>
-
-        <strong class="${color}">
-          ${fmt(value)} ${unit}
-        </strong>
-
-      </div>
-    `;
-  }
-
-  if(
-    selected==="triangle"||
-    selected==="right"
-  ) {
-
-    const x=g.points[2].x;
-    const base=g.points[1].x;
-
-    html+=resultRow(
-      "底辺左端から頂点直下",
-      Math.abs(x)
-    );
-
-    html+=resultRow(
-      "底辺右端から頂点直下",
-      Math.abs(base-x)
-    );
-
-    if(x<0||x>base) {
-
-      html+=`
-        <div class="note">
-          頂点直下は底辺の延長線上にあります。
-        </div>
-      `;
-    }
-  }
-
-  if(
-    selected==="quadrilateral"||
-    selected==="trapezoid"||
-    selected==="parallelogram"
-  ) {
-
-    html+=resultRow(
-      "右上頂点の高さ",
-      g.points[2].y
-    );
-
-    html+=resultRow(
-      "左上頂点の高さ",
-      g.points[3].y
-    );
-  }
-
-  if(selected==="rectangle") {
-
-    html+=resultRow(
-      "対角線",
-      distance(g.points[0],g.points[2])
-    );
-  }
-
-  if(selected==="parallelogram") {
-
-    html+=resultRow(
-      "横方向のずれ",
-      Math.abs(g.points[3].x-g.points[0].x)
-    );
-
-    html+=resultRow(
-      "反対側の対角線",
-      distance(g.points[0],g.points[2])
-    );
-  }
-
-  if(selected==="stair") {
-
-    html+=resultRow(
-      "垂直辺の長さ",
-      confirmed[1]
-    );
-
-    html+=resultRow(
-      "階段の傾斜角度",
-      g.slope,
-      "°",
-      "red"
-    );
-
-    html+=resultRow(
-      "左右の高低差",
-      g.rise
-    );
-
-    html+=`
-
-      <div class="result-row">
-
-        <span>階段の向き</span>
-
-        <strong>
-          ${confirmedDirection===1?
-            "右上がり":"左上がり"}
-        </strong>
-
-      </div>
-    `;
-
-    const otherDiagonal=
-      confirmedDirection===1?
-        distance(g.points[0],g.points[2]):
-        distance(g.points[1],g.points[3]);
-
-    html+=resultRow(
-      "反対側の対角線",
-      otherDiagonal
-    );
-  }
-
-  document.getElementById("results")
-    .innerHTML=html;
+dimension(
+(a.x+c.x)/2-dy/len*offset,
+(a.y+c.y)/2+dx/len*offset,
+key,value,rot
+);
 }
 
-// 初期表示
+// 角度と円弧
+const angles=[];
 
-selectShape("triangle");
+for(let i=0;i<n;i++){
 
+const a=q[(i+n-1)%n];
+const c=q[i];
+const d=q[(i+1)%n];
+
+const theta=angle(a,c,d);
+
+angles.push(theta*180/Math.PI);
+
+const u=point(a.x-c.x,a.y-c.y);
+const v=point(d.x-c.x,d.y-c.y);
+
+const ul=Math.hypot(u.x,u.y);
+const vl=Math.hypot(v.x,v.y);
+
+u.x/=ul;
+u.y/=ul;
+v.x/=vl;
+v.y/=vl;
+
+const radius=Math.min(17,ul*.25,vl*.25);
+
+const start=point(
+c.x+u.x*radius,
+c.y+u.y*radius
+);
+
+const end=point(
+c.x+v.x*radius,
+c.y+v.y*radius
+);
+
+const cross=u.x*v.y-u.y*v.x;
+
+add("path",{
+d:`M ${start.x} ${start.y}
+A ${radius} ${radius} 0 0 ${cross>0?1:0}
+${end.x} ${end.y}`,
+fill:"none",
+stroke:red,
+"stroke-width":"1.1"
+});
+
+const bx=u.x+v.x;
+const by=u.y+v.y;
+const bl=Math.hypot(bx,by);
+const off=radius+14;
+
+add("text",{
+x:c.x+bx/bl*off,
+y:c.y+by/bl*off,
+fill:red,
+"font-size":"12",
+"font-weight":"400",
+"text-anchor":"middle",
+"dominant-baseline":"central",
+stroke:"white",
+"stroke-width":"2",
+"paint-order":"stroke"
+},Math.round(theta*180/Math.PI)+"°");
+}
+
+// 全幅W
+const wy=b+38;
+
+add("path",{
+d:`M ${l} ${wy-5} V ${wy+5}
+M ${l} ${wy} H ${r}
+M ${r} ${wy-5} V ${wy+5}`,
+fill:"none",
+stroke:blue,
+"stroke-width":"1.2"
+});
+
+dimension((l+r)/2,wy+20,"W",W,0,blue);
+
+// 全高H
+const hx=300;
+
+add("path",{
+d:`M ${hx-5} ${t} H ${hx+5}
+M ${hx} ${t} V ${b}
+M ${hx-5} ${b} H ${hx+5}`,
+fill:"none",
+stroke:blue,
+"stroke-width":"1.2"
+});
+
+add("text",{
+x:330,
+y:(t+b)/2-8,
+fill:blue,
+"font-size":"21",
+"font-weight":"bold",
+"text-anchor":"middle"
+},"H");
+
+add("text",{
+x:330,
+y:(t+b)/2+12,
+fill:blue,
+"font-size":"13",
+"font-weight":"bold",
+"text-anchor":"middle"
+},fmt(H));
+
+// 計算結果
+let results=[...sides,["W",W],["H",H]];
+
+if(Evalue!==null)
+results.push(["E",Evalue]);
+
+$("result").innerHTML=results.map(([key,val])=>
+`<div>${key}：<b>${fmt(val)}</b> mm</div>`
+).join("");
+}
+
+selectShape("tri");
 </script>
-
 </body>
 </html>
